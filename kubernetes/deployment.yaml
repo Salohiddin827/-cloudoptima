@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudoptima
+  labels:
+    app: cloudoptima
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cloudoptima
+  template:
+    metadata:
+      labels:
+        app: cloudoptima
+    spec:
+      serviceAccountName: cloudoptima
+      containers:
+        - name: cloudoptima
+          image: cloudoptima:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DEMO_MODE
+              value: "false"
+            - name: PROMETHEUS_URL
+              value: "http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090"
+            - name: CPU_SCALE_UP_THRESHOLD
+              value: "70"
+            - name: CPU_SCALE_DOWN_THRESHOLD
+              value: "35"
+            - name: MEMORY_SCALE_UP_THRESHOLD
+              value: "80"
+            - name: MEMORY_SCALE_DOWN_THRESHOLD
+              value: "45"
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cloudoptima
+spec:
+  selector:
+    app: cloudoptima
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  type: NodePort

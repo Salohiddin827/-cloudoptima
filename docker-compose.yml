@@ -1,0 +1,27 @@
+services:
+  cloudoptima:
+    build: .
+    container_name: cloudoptima
+    ports:
+      - "8008:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DEMO_MODE: ${DEMO_MODE:-true}
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-}
+      CPU_SCALE_UP_THRESHOLD: ${CPU_SCALE_UP_THRESHOLD:-70}
+      CPU_SCALE_DOWN_THRESHOLD: ${CPU_SCALE_DOWN_THRESHOLD:-35}
+      MEMORY_SCALE_UP_THRESHOLD: ${MEMORY_SCALE_UP_THRESHOLD:-80}
+      MEMORY_SCALE_DOWN_THRESHOLD: ${MEMORY_SCALE_DOWN_THRESHOLD:-45}
+      MIN_REPLICAS: ${MIN_REPLICAS:-2}
+      MAX_REPLICAS: ${MAX_REPLICAS:-5}
+      SAMPLE_CPU_PRICE_PER_REPLICA_HOUR: ${SAMPLE_CPU_PRICE_PER_REPLICA_HOUR:-0.009}
+      SAMPLE_MEMORY_PRICE_PER_REPLICA_HOUR: ${SAMPLE_MEMORY_PRICE_PER_REPLICA_HOUR:-0.003}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
